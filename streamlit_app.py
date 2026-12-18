@@ -17,35 +17,29 @@ st.write("The name on your smoothie will be:", name_on_order)
 
 @st.cache_resource
 def get_snowflake_session():
-
-    # Read private key from Streamlit Cloud Secrets
     private_key = st.secrets["snowflake_credentials"]["private_key"]
 
-    # Create temporary private key file on Streamlit server
     fd, key_path = tempfile.mkstemp(suffix=".p8")
 
-    with os.fdopen(fd, "w", encoding="utf-8") as key_file:
-        key_file.write(private_key.strip() + "\n")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(private_key.strip() + "\n")
 
     os.chmod(key_path, 0o600)
 
-    # Connect using the temporary key file
-    cnx = st.connection(
+    conn = st.connection(
         "snowflake",
         private_key_file=key_path
     )
 
-    return cnx.session()
-
+    return conn.session()
 
 session = get_snowflake_session()
 
-result = session.sql(
-    "SELECT CURRENT_USER(), CURRENT_ROLE(), CURRENT_VERSION()"
-).collect()
+result = session.sql("""
+    SELECT CURRENT_USER(), CURRENT_ACCOUNT(), CURRENT_ROLE()
+""").collect()
 
 st.write(result)
-st.success("Connected to Snowflake successfully!")
 
 cnx = st.connection(
     "snowflake",
