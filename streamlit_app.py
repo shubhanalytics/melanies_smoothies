@@ -46,6 +46,14 @@ result = session.sql(
 
 st.write(result)
 st.success("Connected to Snowflake successfully!")
+
+cnx = st.connection(
+    "snowflake",
+    private_key_file=key_path
+)
+
+session = cnx.session()
+
 my_dataframe = session.table("smoothies.public.fruit_options").select(col('FRUIT_NAME'))
 #st.dataframe(data=my_dataframe, use_container_width=True)
 
