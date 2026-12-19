@@ -1,9 +1,7 @@
 # Import python packages
-import streamlit as st
-import os
-import tempfile
-#from snowflake.snowpark.context import get_active_session
+import streamlit as st, os, tempfile
 from snowflake.snowpark.functions import col, when_matched
+from cryptography.hazmat.primitives import serialization
 
 # Write directly to the app
 st.title(f":cup_with_straw: Customize Your Smoothie! :cup_with_straw: ")
@@ -17,20 +15,20 @@ st.write("The name on your smoothie will be:", name_on_order)
 
 @st.cache_resource
 def get_snowflake_session():
-    private_key = st.secrets["snowflake_credentials"]["private_key"]
+    pem = st.secrets["connections"]["snowflake"]["private_key"]
+    passphrase = st.secrets["connections"]["snowflake"].get("private_key_passphrase")
 
-    fd, key_path = tempfile.mkstemp(suffix=".p8")
-
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(private_key.strip() + "\n")
-
-    os.chmod(key_path, 0o600)
-
-    conn = st.connection(
-        "snowflake",
-        private_key_file=key_path
+    key = serialization.load_pem_private_key(
+        pem.strip().encode(),
+        password=passphrase.encode() if passphrase else None,
+    )
+    private_key_bytes = key.private_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
     )
 
+    conn = st.connection("snowflake", private_key=private_key_bytes)
     return conn.session()
 
 session = get_snowflake_session()
@@ -40,13 +38,6 @@ result = session.sql("""
 """).collect()
 
 st.write(result)
-
-cnx = st.connection(
-    "snowflake",
-    private_key_file=key_path
-)
-
-session = cnx.session()
 
 my_dataframe = session.table("smoothies.public.fruit_options").select(col('FRUIT_NAME'))
 #st.dataframe(data=my_dataframe, use_container_width=True)
