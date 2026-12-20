@@ -2,3 +2,4 @@
 snowflake-snowpark-python
 streamlit
 streamlit[snowflake]>=1.66.0
+requests
