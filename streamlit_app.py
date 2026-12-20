@@ -1,6 +1,5 @@
-
 # Import Python packages
-import streamlit as st, os 
+import streamlit as st, os, requests
 from snowflake.snowpark.functions import col
 from snowflake.snowpark.functions import col, when_matched
 
@@ -23,9 +22,7 @@ name_on_order = st.text_input("Name on Smoothie:")
 st.write("The name on your smoothie will be:", name_on_order)
 
 # Fetch available fruits
-my_dataframe = session.table(
-    "smoothies.public.fruit_options"
-).select(col("FRUIT_NAME"))
+my_dataframe = session.table("smoothies.public.fruit_options").select(col("FRUIT_NAME"))
 
 # Ingredient selection
 ingredients_list = st.multiselect(
@@ -34,40 +31,29 @@ ingredients_list = st.multiselect(
     max_selections=5
 )
 
+
 # Submit smoothie order
+
 if ingredients_list:
 
-    ingredients_string = " ".join(ingredients_list)
+    ingredients_string = ''
 
-    time_to_insert = st.button("Submit Order")
+    for fruit_chosen in ingredients_list:
+        ingredients_string += fruit_chosen + ' '   
+        smoothiefroot_response = requests.get("https://my.smoothiefroot.com/api/fruit/watermelon")
+        sf_df = st.dataframe(data=smoothiefroot_response.json(), use_container_width=True)
+
+    #st.write(ingredients_string)
+
+    my_insert_stmt = """ insert into smoothies.public.orders(ingredients, name_on_order)
+                    values ('""" + ingredients_string + """','"""+name_on_order+ """')"""
+
+    st.write(my_insert_stmt)
+    #st.stop()
+    time_to_insert = st.button('Submit Order')
 
     if time_to_insert:
+        session.sql(my_insert_stmt).collect()
+        st.success(f'Your Smoothie is ordered, {name_on_order}!', icon="✅")
 
-        if not name_on_order.strip():
-            st.warning("Please enter your name before placing the order.")
 
-        else:
-            my_insert_stmt = """
-                INSERT INTO smoothies.public.orders
-                (ingredients, name_on_order)
-                VALUES (?, ?)
-            """
-
-            session.sql(
-                my_insert_stmt,
-                params=[ingredients_string, name_on_order.strip()]
-            ).collect()
-
-            st.success(
-                f"Your Smoothie is ordered, {name_on_order}!",
-                icon="✅"
-            )
-
-#New section to display smoothiefroot nutrition information
-import requests
-
-smoothiefroot_response = requests.get("https://my.smoothiefroot.com/api/fruit/watermelon")
-
-# st.text(smoothiefroot_response.json())
-
-sf_df = st.dataframe(data=smoothiefroot_response.json(), use_container_width=True)
