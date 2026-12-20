@@ -4,6 +4,11 @@ import os
 from snowflake.snowpark.context import get_active_session
 from snowflake.snowpark.functions import col, when_matched
 
+# Connect to Snowflake
+conn = st.connection("snowflake")
+
+# Get Snowpark session
+session = conn.session()
 
 # Write directly to the app
 st.title(f":cup_with_straw: Customize Your Smoothie! :cup_with_straw: ")
