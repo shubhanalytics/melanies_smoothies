@@ -1,6 +1,6 @@
 
 # Import Python packages
-import streamlit as st, os, 
+import streamlit as st, os 
 from snowflake.snowpark.functions import col
 from snowflake.snowpark.functions import col, when_matched
 
