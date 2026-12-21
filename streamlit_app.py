@@ -1,5 +1,5 @@
 # Import Python packages
-import streamlit as st, os, requests
+import streamlit as st, os, requests, pandas as pd
 from snowflake.snowpark.functions import col
 from snowflake.snowpark.functions import col, when_matched
 
@@ -23,7 +23,12 @@ st.write("The name on your smoothie will be:", name_on_order)
 
 # Fetch available fruits
 my_dataframe = session.table("smoothies.public.fruit_options").select(col("FRUIT_NAME"),col('SEARCH_ON'))
-st.dataframe(data=my_dataframe, use_container_width=True)
+#st.dataframe(data=my_dataframe, use_container_width=True)
+#st.stop()
+
+#Convert the snowpark dataframe to pandas dataframe so we can use the LOC function
+pd_df = my_dataframe.to_pandas()
+st.dataframe(pd_df)
 st.stop()
 
 # Ingredient selection
