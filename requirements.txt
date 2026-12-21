@@ -1,6 +1,4 @@
-# requirements.txt
-snowflake-snowpark-python
-streamlit
+#requirements.txt
 streamlit[snowflake]>=1.66.0
 requests
 pandas
